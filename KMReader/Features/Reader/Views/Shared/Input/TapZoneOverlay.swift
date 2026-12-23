@@ -8,13 +8,14 @@ import SwiftUI
 struct TapZoneOverlay: View {
   @Binding var isVisible: Bool
   let readingDirection: ReadingDirection
+  var flipZone: ReaderFlipTapZone = .disabled
 
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
 
   private var showsOverlay: Bool {
-    isVisible && showTapZoneHints && !tapZoneMode.isDisabled
+    isVisible && showTapZoneHints && (!tapZoneMode.isDisabled || flipZone != .disabled)
   }
 
   var body: some View {
@@ -23,6 +24,24 @@ struct TapZoneOverlay: View {
       tapZoneInversionMode: tapZoneInversionMode,
       readingDirection: readingDirection
     )
+    .overlay {
+      if let cell = flipZone.cell {
+        GeometryReader { geometry in
+          Rectangle()
+            .fill(.purple.opacity(0.65))
+            .overlay {
+              Image(systemName: "rotate.right")
+                .font(.title2)
+                .foregroundStyle(.white)
+            }
+            .frame(width: geometry.size.width / 3, height: geometry.size.height / 3)
+            .position(
+              x: (CGFloat(cell.column) + 0.5) * geometry.size.width / 3,
+              y: (CGFloat(cell.row) + 0.5) * geometry.size.height / 3
+            )
+        }
+      }
+    }
     .opacity(showsOverlay ? 1.0 : 0.0)
     .allowsHitTesting(false)
     // Opacity fades need a symmetric curve; appCurve front-loads the change and reads as a snap.

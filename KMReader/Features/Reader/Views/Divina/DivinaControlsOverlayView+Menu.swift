@@ -59,6 +59,29 @@ extension DivinaControlsOverlayView {
           Label(String(localized: "Page Layout"), systemImage: pageLayout.icon)
         }
         .pickerStyle(.menu)
+
+        if enableDualPageOptions && dualPage {
+          Button {
+            viewModel.toggleSpreadShift()
+          } label: {
+            Label(
+              String(localized: "Shift spread by one page", table: "SupakonReader"),
+              systemImage: viewModel.isSpreadShiftEnabled ? "checkmark.square" : "square"
+            )
+          }
+          .disabled(!viewModel.canToggleSpreadShift)
+        }
+      }
+
+      if canFlipReader {
+        Button {
+          isReaderFlipped.toggle()
+        } label: {
+          Label(
+            String(localized: "Flip reader 180°", table: "SupakonReader"),
+            systemImage: isReaderFlipped ? "checkmark.square" : "rotate.right"
+          )
+        }
       }
 
       if readingDirection != .webtoon {

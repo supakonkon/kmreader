@@ -4,6 +4,9 @@
 //
 
 import SwiftUI
+#if os(iOS)
+  import UIKit
+#endif
 
 struct DivinaReaderView: View {
   private enum ReaderNavigationStep {
@@ -29,6 +32,7 @@ struct DivinaReaderView: View {
   @AppStorage("animateTapTurns") private var animateTapTurns: Bool = AppConfig.animateTapTurns
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("showPageNumber") private var showPageNumber: Bool = true
   @AppStorage("showPageShadow") private var showPageShadow: Bool = AppConfig.showPageShadow
@@ -61,6 +65,8 @@ struct DivinaReaderView: View {
   @State private var soloCoverPage: Bool
   @State private var splitWidePageMode: SplitWidePageMode
   @State private var rotation: ReaderRotation
+  @State private var isReaderFlipped = false
+  @State private var isLandscapeViewport = false
 
   private let logger = AppLogger(.reader)
 
@@ -777,6 +783,15 @@ struct DivinaReaderView: View {
     viewModel.hasPages && !viewModel.isLoading
   }
 
+  private var canFlipReader: Bool {
+    #if os(iOS)
+      UIDevice.current.userInterfaceIdiom == .pad && isLandscapeViewport
+        && (readingDirection == .ltr || readingDirection == .rtl)
+    #else
+      false
+    #endif
+  }
+
   var body: some View {
     GeometryReader { geometry in
       let containerSize = geometry.size
@@ -801,6 +816,10 @@ struct DivinaReaderView: View {
         keyboardHelpOverlay
       }
       .frame(width: containerSize.width, height: containerSize.height, alignment: .topLeading)
+      .rotationEffect(.degrees(canFlipReader && isReaderFlipped ? 180 : 0))
+      .onChange(of: screenSize.width > screenSize.height, initial: true) { _, landscape in
+        isLandscapeViewport = landscape
+      }
       .onGeometryChange(for: CGFloat.self) {
         $0.safeAreaInsets.top
       } action: {
@@ -1282,7 +1301,11 @@ struct DivinaReaderView: View {
   @ViewBuilder
   private func helperOverlay(screenKey: String) -> some View {
     #if os(iOS) || os(macOS)
-      TapZoneOverlay(isVisible: $showTapZoneOverlay, readingDirection: readingDirection)
+      TapZoneOverlay(
+        isVisible: $showTapZoneOverlay,
+        readingDirection: readingDirection,
+        flipZone: canFlipReader ? readerFlipTapZone : .disabled
+      )
         .readerIgnoresSafeArea()
         .onChange(of: screenKey) {
           // Show helper overlay when screen orientation changes
@@ -1290,6 +1313,9 @@ struct DivinaReaderView: View {
         }
         .onChange(of: tapZoneMode) {
           // Show helper overlay when tap zone mode changes
+          triggerTapZoneOverlay(timeout: 0.4)
+        }
+        .onChange(of: readerFlipTapZone) {
           triggerTapZoneOverlay(timeout: 0.4)
         }
         .onChange(of: tapZoneInversionMode) {
@@ -1329,6 +1355,8 @@ struct DivinaReaderView: View {
       soloCoverPage: $soloCoverPage,
       splitWidePageMode: $splitWidePageMode,
       rotation: $rotation,
+      isReaderFlipped: $isReaderFlipped,
+      canFlipReader: canFlipReader,
       showingPageJumpSheet: $showingPageJumpSheet,
       showingTOCSheet: $showingTOCSheet,
       showingBookNavigationSheet: $showingBookNavigationSheet,
@@ -2038,6 +2066,14 @@ struct DivinaReaderView: View {
   private static let tSplitDismissBand: CGFloat = 150
 
   private func handleTapZoneTap(normalizedX: CGFloat, normalizedY: CGFloat) {
+    if canFlipReader && readerFlipTapZone.matches(x: normalizedX, y: normalizedY) {
+      guard viewModel.hasPages, !isPresentingModalSheet,
+        !viewModel.isZoomed || panelModeController.engaged,
+        !viewModel.isPageContextMenuPresented
+      else { return }
+      isReaderFlipped.toggle()
+      return
+    }
     let stripHeightFraction: CGFloat?
     if tapZoneMode == .tSplit, readerViewHeight > 0 {
       let band = shouldShowControls ? Self.tSplitDismissBand : Self.tSplitSummonBand

@@ -8,6 +8,7 @@ import SwiftUI
 struct DivinaPreferencesView: View {
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("readerBackground") private var readerBackground: ReaderBackground = .system
   @AppStorage("pageLayout") private var pageLayout: PageLayout = .auto
@@ -289,6 +290,17 @@ struct DivinaPreferencesView: View {
               tapZoneInversionMode: tapZoneInversionMode,
               readingDirection: readDirection
             )
+            #if os(iOS)
+              Picker(
+                String(localized: "180° flip tap zone", table: "SupakonReader"),
+                selection: $readerFlipTapZone
+              ) {
+                ForEach(ReaderFlipTapZone.allCases, id: \.self) { zone in
+                  Text(zone.displayName).tag(zone)
+                }
+              }
+              .pickerStyle(.menu)
+            #endif
             Text("Choose how tap zones are laid out")
               .font(.caption)
               .foregroundColor(.secondary)

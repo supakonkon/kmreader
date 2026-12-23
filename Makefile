@@ -208,3 +208,7 @@ localize: build ## Sync Localizable.xcstrings from stringsdata (builds first so 
 	@echo "$(GREEN)Syncing Localizable.xcstrings from stringsdata...$(NC)"
 	@python3 $(MISC_DIR)/localize.py
 	@echo "$(GREEN)Sync localizable strings successfully!$(NC)"
+
+
+build-ipad-ipa: ## Build unsigned physical-device IPA for personal signing
+	@python3 $(MISC_DIR)/xcode.py ipad-ipa

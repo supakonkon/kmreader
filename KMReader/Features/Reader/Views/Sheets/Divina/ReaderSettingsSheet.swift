@@ -19,6 +19,7 @@ struct ReaderSettingsSheet: View {
   @AppStorage("doubleTapZoomMode") private var doubleTapZoomMode: DoubleTapZoomMode = .enabled
   @AppStorage("pageTransitionStyle") private var pageTransitionStyle: PageTransitionStyle = .cover
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("animateTapTurns") private var animateTapTurns: Bool = AppConfig.animateTapTurns
@@ -162,6 +163,17 @@ struct ReaderSettingsSheet: View {
               tapZoneInversionMode: tapZoneInversionMode,
               readingDirection: readingDirection
             )
+            #if os(iOS)
+              Picker(
+                String(localized: "180° flip tap zone", table: "SupakonReader"),
+                selection: $readerFlipTapZone
+              ) {
+                ForEach(ReaderFlipTapZone.allCases, id: \.self) { zone in
+                  Text(zone.displayName).tag(zone)
+                }
+              }
+              .pickerStyle(.menu)
+            #endif
 
             if !tapZoneMode.isDisabled {
               Picker("Tap Zone Mirroring", selection: $tapZoneInversionMode) {

@@ -7,6 +7,7 @@ Provides device selection with persistence.
 import argparse
 import json
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -955,6 +956,56 @@ class BuildRunner:
             print(f"{Color.RED}Build failed: {e}{Color.NC}")
             return False
 
+    def build_ipad_ipa(self) -> bool:
+        """Build an unsigned physical-device IPA for local personal signing."""
+        output = Path("dist/KMReader-Custom.ipa").resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with tempfile.TemporaryDirectory(prefix="kmreader-ipad-") as temp_dir:
+                work = Path(temp_dir)
+                derived = work / "DerivedData"
+                cmd = [
+                    "xcodebuild", "-project", self.project, "-scheme", self.scheme,
+                    "-configuration", "Release", "-destination", "generic/platform=iOS",
+                    "-derivedDataPath", str(derived), "build", "-quiet",
+                    "CODE_SIGN_IDENTITY=", "CODE_SIGNING_REQUIRED=NO",
+                    "CODE_SIGNING_ALLOWED=NO", "CODE_SIGN_ENTITLEMENTS=",
+                ]
+                cmd.extend(self._validation_args(ci_mode=True))
+                subprocess.run(cmd, check=True)
+                source = derived / "Build/Products/Release-iphoneos" / f"{self.scheme}.app"
+                app = work / "Payload" / f"{self.scheme}.app"
+                app.parent.mkdir()
+                subprocess.run(["ditto", str(source), str(app)], check=True)
+                # Free personal provisioning cannot sign the app-group widget.
+                if (app / "PlugIns").exists():
+                    shutil.rmtree(app / "PlugIns")
+                info_path = app / "Info.plist"
+                with info_path.open("rb") as f:
+                    info = plistlib.load(f)
+                if info.get("CFBundleIdentifier") != "com.supakonkon.kmreader":
+                    raise RuntimeError("Unexpected bundle identifier")
+                if not (app / info["CFBundleExecutable"]).is_file():
+                    raise RuntimeError("Missing device executable")
+                info["CFBundleDisplayName"] = "KMReader Custom"
+                with info_path.open("wb") as f:
+                    plistlib.dump(info, f, fmt=plistlib.FMT_BINARY)
+                for strings in app.glob("*.lproj/InfoPlist.strings"):
+                    subprocess.run(
+                        ["plutil", "-replace", "CFBundleDisplayName", "-string",
+                         "KMReader Custom", str(strings)],
+                        check=False,
+                    )
+                staged = work / "KMReader-Custom.ipa"
+                subprocess.run(["ditto", "-c", "-k", "--keepParent", str(app.parent), str(staged)], check=True)
+                subprocess.run(["unzip", "-tq", str(staged)], check=True)
+                shutil.copyfile(staged, output)
+                print(f"Unsigned device IPA: {output}")
+                return True
+        except (subprocess.CalledProcessError, OSError, RuntimeError, KeyError) as error:
+            print(f"IPA build failed: {error}")
+            return False
+
     def run(
         self,
         platform: str,
@@ -1227,6 +1278,8 @@ def main():
         "--ci", action="store_true", help="CI mode (no code signing)"
     )
 
+    subparsers.add_parser("ipad-ipa", help="Build unsigned personal iPad IPA")
+
     # Archive command
     archive_parser = subparsers.add_parser("archive", help="Archive for a platform")
     archive_parser.add_argument(
@@ -1349,6 +1402,9 @@ def main():
     if args.command == "build":
         success = runner.build(args.platform, args.ci)
         return 0 if success else 1
+
+    elif args.command == "ipad-ipa":
+        return 0 if runner.build_ipad_ipa() else 1
 
     elif args.command == "archive":
         success = runner.archive(

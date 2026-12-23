@@ -13,6 +13,7 @@ class ReaderViewModel {
   private(set) var segments: [ReaderSegment] = []
   var soloPages: [Int] = []
   private var soloPagesByBookId: [String: Set<Int>] = [:]
+  private var spreadShiftAnchorByBookId: [String: ReaderPageID] = [:]
   private(set) var rotation: ReaderRotation
   private(set) var bookIdsWithMissingPageDimensions: Set<String> = []
   private var currentPageID: ReaderPageID?
@@ -758,6 +759,7 @@ class ReaderViewModel {
     pageLoadScheduler.resetForBookLoad()
     soloPages.removeAll()
     soloPagesByBookId.removeAll()
+    spreadShiftAnchorByBookId.removeAll()
     bookIdsWithMissingPageDimensions.removeAll()
     tableOfContents.removeAll()
     tableOfContentsByBookId.removeAll()
@@ -1494,6 +1496,33 @@ class ReaderViewModel {
     }
   }
 
+  var isSpreadShiftEnabled: Bool {
+    guard let bookId = activeBookId else { return false }
+    return spreadShiftAnchorByBookId[bookId] != nil
+  }
+
+  var canToggleSpreadShift: Bool {
+    if isSpreadShiftEnabled { return true }
+    guard isActuallyUsingDualPageMode, let item = currentViewItem(),
+      case .dual = item
+    else { return false }
+    return true
+  }
+
+  func toggleSpreadShift() {
+    guard canToggleSpreadShift, let bookId = activeBookId else { return }
+    if spreadShiftAnchorByBookId[bookId] != nil {
+      regenerateViewStatePreservingCurrentPosition {
+        _ = spreadShiftAnchorByBookId.removeValue(forKey: bookId)
+      }
+      return
+    }
+    guard let item = currentViewItem(), case .dual(let first, _) = item else { return }
+    regenerateViewStatePreservingCurrentPosition {
+      spreadShiftAnchorByBookId[bookId] = first
+    }
+  }
+
   func toggleSoloPage(_ pageID: ReaderPageID) {
     guard let soloPosition = soloPosition(for: pageID) else { return }
     guard isPageEffectivelyPortrait(pageID) else { return }
@@ -1536,6 +1565,7 @@ class ReaderViewModel {
     // In single page mode, every page already shows solo.
     let shouldSoloCover = soloCoverPageEnabled && (forceDualPagePairs || isActuallyUsingDualPageMode)
 
+    let shiftIndices = spreadShiftAnchorByBookId.values.compactMap { pageIndex(for: $0) }
     let generatedViewState = ReaderViewItemGenerator.generate(
       segments: segments,
       readerPages: readerPages,
@@ -1545,7 +1575,7 @@ class ReaderViewModel {
       splitWidePages: effectiveSplitWidePages,
       keepsSplitSpreadsWhole: keepsSplitSpreadsWhole,
       pageCurl: pageTransitionStyle == .pageCurl,
-      soloPages: Set(soloPages),
+      soloPages: Set(soloPages).union(shiftIndices),
       rotation: rotation
     )
     viewItems = generatedViewState.items

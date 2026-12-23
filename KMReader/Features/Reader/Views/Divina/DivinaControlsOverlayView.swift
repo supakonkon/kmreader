@@ -11,6 +11,8 @@ struct DivinaControlsOverlayView: View {
   @Binding var soloCoverPage: Bool
   @Binding var splitWidePageMode: SplitWidePageMode
   @Binding var rotation: ReaderRotation
+  @Binding var isReaderFlipped: Bool
+  let canFlipReader: Bool
 
   @Binding var showingPageJumpSheet: Bool
   @Binding var showingTOCSheet: Bool

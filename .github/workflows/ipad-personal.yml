@@ -1,0 +1,28 @@
+name: Personal iPad IPA
+
+on:
+  push:
+    branches: ["supakon/ipad-reader"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipad:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Format Swift sources
+        run: make format
+      - name: Build unsigned iPad IPA
+        run: make build-ipad-ipa
+      - name: Checksum
+        run: shasum -a 256 dist/KMReader-Custom.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KMReader-Custom
+          path: dist/KMReader-Custom.ipa
+          if-no-files-found: error
+          retention-days: 30
