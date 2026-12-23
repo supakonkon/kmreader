@@ -201,7 +201,7 @@ minor: ## Increment minor version and commit only the version file
 
 format: ## Format Swift files with swift-format
 	@echo "$(GREEN)Formatting Swift files...$(NC)"
-	@find . -name "*.swift" -not -path "./DerivedData/*" -not -path "./.build/*" -not -path "./packages/*" | xargs swift-format -i
+	@find . -name "*.swift" -not -path "./DerivedData/*" -not -path "./.build/*" -not -path "./packages/*" | xargs swift format -i
 	@echo "$(GREEN)Formatted Swift files successfully!$(NC)"
 
 localize: build ## Sync Localizable.xcstrings from stringsdata (builds first so extracted strings are current)
