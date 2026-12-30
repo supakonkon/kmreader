@@ -5,6 +5,14 @@ enum ReaderFlipTapZone: String, CaseIterable, Hashable {
   case disabled
   case topLeft, topCenter, topRight, middleLeft, middleRight, bottomLeft, bottomCenter, bottomRight
 
+  /// Used until the reader picks a zone; an explicit choice is stored and kept.
+  static let defaultZone: ReaderFlipTapZone = .topCenter
+
+  /// The viewport flips only in landscape LTR or RTL reading on iPad.
+  static func isAvailable(isLandscape: Bool, readingDirection: ReadingDirection) -> Bool {
+    PlatformHelper.isPad && isLandscape && (readingDirection == .ltr || readingDirection == .rtl)
+  }
+
   var cell: (row: Int, column: Int)? {
     switch self {
     case .disabled: return nil

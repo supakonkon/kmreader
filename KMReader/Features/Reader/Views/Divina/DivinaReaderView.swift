@@ -32,7 +32,7 @@ struct DivinaReaderView: View {
   @AppStorage("animateTapTurns") private var animateTapTurns: Bool = AppConfig.animateTapTurns
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
-  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .defaultZone
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("showPageNumber") private var showPageNumber: Bool = true
   @AppStorage("showPageShadow") private var showPageShadow: Bool = AppConfig.showPageShadow
@@ -785,8 +785,10 @@ struct DivinaReaderView: View {
 
   private var canFlipReader: Bool {
     #if os(iOS)
-      UIDevice.current.userInterfaceIdiom == .pad && isLandscapeViewport
-        && (readingDirection == .ltr || readingDirection == .rtl)
+      ReaderFlipTapZone.isAvailable(
+        isLandscape: isLandscapeViewport,
+        readingDirection: readingDirection
+      )
     #else
       false
     #endif
@@ -2087,6 +2089,7 @@ struct DivinaReaderView: View {
       tapZoneMode: tapZoneMode,
       tapZoneInversionMode: tapZoneInversionMode,
       readingDirection: readingDirection,
+      defaultLayout: .readingFirst,
       stripHeightFraction: stripHeightFraction
     )
     handleTapZoneAction(action)

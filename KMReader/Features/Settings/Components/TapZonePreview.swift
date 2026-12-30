@@ -9,6 +9,8 @@ struct TapZonePreview: View {
   let tapZoneMode: TapZoneMode
   let tapZoneInversionMode: TapZoneInversionMode
   let readingDirection: ReadingDirection
+  let defaultLayout: DefaultTapZoneLayout
+  let flipZone: ReaderFlipTapZone
   let previewAspectRatio: CGFloat
   let caption: String?
 
@@ -16,12 +18,16 @@ struct TapZonePreview: View {
     tapZoneMode: TapZoneMode,
     tapZoneInversionMode: TapZoneInversionMode,
     readingDirection: ReadingDirection,
+    defaultLayout: DefaultTapZoneLayout = .columns,
+    flipZone: ReaderFlipTapZone = .disabled,
     previewAspectRatio: CGFloat,
     caption: String? = nil
   ) {
     self.tapZoneMode = tapZoneMode
     self.tapZoneInversionMode = tapZoneInversionMode
     self.readingDirection = readingDirection
+    self.defaultLayout = defaultLayout
+    self.flipZone = flipZone
     self.previewAspectRatio = previewAspectRatio
     self.caption = caption
   }
@@ -52,7 +58,9 @@ struct TapZonePreview: View {
       TapZoneGridOverlayContent(
         tapZoneMode: tapZoneMode,
         tapZoneInversionMode: tapZoneInversionMode,
-        readingDirection: readingDirection
+        readingDirection: readingDirection,
+        defaultLayout: defaultLayout,
+        flipZone: flipZone
       )
     }
   }
