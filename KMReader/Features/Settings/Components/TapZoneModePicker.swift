@@ -9,6 +9,8 @@ struct TapZoneModePicker: View {
   @Binding var selection: TapZoneMode
   let tapZoneInversionMode: TapZoneInversionMode
   let readingDirection: ReadingDirection
+  var defaultLayout: DefaultTapZoneLayout = .columns
+  var flipZone: ReaderFlipTapZone = .disabled
 
   private let columnCount = 3
 
@@ -26,6 +28,15 @@ struct TapZoneModePicker: View {
 
   private var previewAspectRatio: CGFloat {
     surfaceAspectRatio < 1 ? CoverAspectRatio.widthToHeight : CoverAspectRatio.heightToWidth
+  }
+
+  /// Shown only where the reader would act on it, so the previews match taps.
+  private var availableFlipZone: ReaderFlipTapZone {
+    let isAvailable = ReaderFlipTapZone.isAvailable(
+      isLandscape: surfaceAspectRatio >= 1,
+      readingDirection: readingDirection
+    )
+    return isAvailable ? flipZone : .disabled
   }
 
   /// Eager rows rather than a LazyVGrid: inside a self-sizing List/Form row,
@@ -60,6 +71,8 @@ struct TapZoneModePicker: View {
         tapZoneMode: mode,
         tapZoneInversionMode: tapZoneInversionMode,
         readingDirection: readingDirection,
+        defaultLayout: defaultLayout,
+        flipZone: availableFlipZone,
         previewAspectRatio: previewAspectRatio,
         caption: mode.displayName
       )

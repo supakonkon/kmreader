@@ -14,6 +14,7 @@ enum TapZoneHelper {
   ///   - tapZoneMode: The tap zone mode setting
   ///   - tapZoneInversionMode: The tap zone horizontal inversion setting
   ///   - readingDirection: The current reading direction (used when inversion mode is .auto)
+  ///   - defaultLayout: The layout the Default preset stands for in the calling reader
   /// - Returns: The action to perform
   static func action(
     normalizedX: CGFloat,
@@ -21,6 +22,7 @@ enum TapZoneHelper {
     tapZoneMode: TapZoneMode,
     tapZoneInversionMode: TapZoneInversionMode,
     readingDirection: ReadingDirection,
+    defaultLayout: DefaultTapZoneLayout = .columns,
     stripHeightFraction: CGFloat? = nil
   ) -> TapZoneAction {
     if tapZoneMode.isDisabled {
@@ -40,7 +42,7 @@ enum TapZoneHelper {
       isInverted: tapZoneInversionMode.isInverted(for: readingDirection)
     )
     let row = rowIndex(normalizedY: normalizedY)
-    return action(row: row, column: column, tapZoneMode: tapZoneMode)
+    return action(row: row, column: column, tapZoneMode: tapZoneMode, defaultLayout: defaultLayout)
   }
 
   static func action(
@@ -48,13 +50,24 @@ enum TapZoneHelper {
     column: Int,
     tapZoneMode: TapZoneMode,
     tapZoneInversionMode: TapZoneInversionMode,
-    readingDirection: ReadingDirection
+    readingDirection: ReadingDirection,
+    defaultLayout: DefaultTapZoneLayout = .columns
   ) -> TapZoneAction {
     let effectiveColumn = tapZoneInversionMode.isInverted(for: readingDirection) ? 2 - column : column
-    return action(row: row, column: effectiveColumn, tapZoneMode: tapZoneMode)
+    return action(
+      row: row,
+      column: effectiveColumn,
+      tapZoneMode: tapZoneMode,
+      defaultLayout: defaultLayout
+    )
   }
 
-  private static func action(row: Int, column: Int, tapZoneMode: TapZoneMode) -> TapZoneAction {
+  private static func action(
+    row: Int,
+    column: Int,
+    tapZoneMode: TapZoneMode,
+    defaultLayout: DefaultTapZoneLayout
+  ) -> TapZoneAction {
     guard !tapZoneMode.isDisabled else { return .toggleControls }
 
     switch tapZoneMode {
@@ -63,7 +76,7 @@ enum TapZoneHelper {
     case .defaultLayout:
       switch column {
       case 0:
-        return .previous
+        return defaultLayout == .columns || row == 0 ? .previous : .next
       case 1:
         return .toggleControls
       default:

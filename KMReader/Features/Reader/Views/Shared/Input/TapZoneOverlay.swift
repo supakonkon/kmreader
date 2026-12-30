@@ -22,26 +22,10 @@ struct TapZoneOverlay: View {
     TapZoneGridOverlayContent(
       tapZoneMode: tapZoneMode,
       tapZoneInversionMode: tapZoneInversionMode,
-      readingDirection: readingDirection
+      readingDirection: readingDirection,
+      defaultLayout: .readingFirst,
+      flipZone: flipZone
     )
-    .overlay {
-      if let cell = flipZone.cell {
-        GeometryReader { geometry in
-          Rectangle()
-            .fill(.purple.opacity(0.65))
-            .overlay {
-              Image(systemName: "rotate.right")
-                .font(.title2)
-                .foregroundStyle(.white)
-            }
-            .frame(width: geometry.size.width / 3, height: geometry.size.height / 3)
-            .position(
-              x: (CGFloat(cell.column) + 0.5) * geometry.size.width / 3,
-              y: (CGFloat(cell.row) + 0.5) * geometry.size.height / 3
-            )
-        }
-      }
-    }
     .opacity(showsOverlay ? 1.0 : 0.0)
     .allowsHitTesting(false)
     // Opacity fades need a symmetric curve; appCurve front-loads the change and reads as a snap.
@@ -53,6 +37,8 @@ struct TapZoneGridOverlayContent: View {
   let tapZoneMode: TapZoneMode
   let tapZoneInversionMode: TapZoneInversionMode
   let readingDirection: ReadingDirection
+  var defaultLayout: DefaultTapZoneLayout = .columns
+  var flipZone: ReaderFlipTapZone = .disabled
 
   // Representative strip height for the hint overlay / preview only. There is no
   // real page to measure here; runtime tap resolution uses an adaptive fraction.
@@ -73,6 +59,24 @@ struct TapZoneGridOverlayContent: View {
               }
             }
           }
+        }
+      }
+    }
+    .overlay {
+      if let cell = flipZone.cell {
+        GeometryReader { geometry in
+          Rectangle()
+            .fill(.purple.opacity(0.65))
+            .overlay {
+              Image(systemName: "rotate.right")
+                .font(.title2)
+                .foregroundStyle(.white)
+            }
+            .frame(width: geometry.size.width / 3, height: geometry.size.height / 3)
+            .position(
+              x: (CGFloat(cell.column) + 0.5) * geometry.size.width / 3,
+              y: (CGFloat(cell.row) + 0.5) * geometry.size.height / 3
+            )
         }
       }
     }
@@ -110,6 +114,7 @@ struct TapZoneGridOverlayContent: View {
         tapZoneMode: tapZoneMode,
         tapZoneInversionMode: tapZoneInversionMode,
         readingDirection: readingDirection,
+        defaultLayout: defaultLayout,
         stripHeightFraction: Self.tSplitPreviewStripFraction
       ))
   }
@@ -131,7 +136,8 @@ struct TapZoneGridOverlayContent: View {
       column: column,
       tapZoneMode: tapZoneMode,
       tapZoneInversionMode: tapZoneInversionMode,
-      readingDirection: readingDirection
+      readingDirection: readingDirection,
+      defaultLayout: defaultLayout
     ) {
     case .previous:
       return .red

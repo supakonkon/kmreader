@@ -19,7 +19,7 @@ struct ReaderSettingsSheet: View {
   @AppStorage("doubleTapZoomMode") private var doubleTapZoomMode: DoubleTapZoomMode = .enabled
   @AppStorage("pageTransitionStyle") private var pageTransitionStyle: PageTransitionStyle = .cover
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
-  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .defaultZone
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("animateTapTurns") private var animateTapTurns: Bool = AppConfig.animateTapTurns
@@ -161,7 +161,9 @@ struct ReaderSettingsSheet: View {
             TapZoneModePicker(
               selection: tapZoneModeSelection,
               tapZoneInversionMode: tapZoneInversionMode,
-              readingDirection: readingDirection
+              readingDirection: readingDirection,
+              defaultLayout: .readingFirst,
+              flipZone: readerFlipTapZone
             )
             #if os(iOS)
               Picker(

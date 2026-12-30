@@ -8,7 +8,7 @@ import SwiftUI
 struct DivinaPreferencesView: View {
   @AppStorage("showTapZoneHints") private var showTapZoneHints: Bool = true
   @AppStorage("tapZoneMode") private var tapZoneMode: TapZoneMode = .defaultLayout
-  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .disabled
+  @AppStorage("readerFlipTapZone") private var readerFlipTapZone: ReaderFlipTapZone = .defaultZone
   @AppStorage("tapZoneInversionMode") private var tapZoneInversionMode: TapZoneInversionMode = .auto
   @AppStorage("readerBackground") private var readerBackground: ReaderBackground = .system
   @AppStorage("pageLayout") private var pageLayout: PageLayout = .auto
@@ -288,7 +288,9 @@ struct DivinaPreferencesView: View {
             TapZoneModePicker(
               selection: tapZoneModeSelection,
               tapZoneInversionMode: tapZoneInversionMode,
-              readingDirection: readDirection
+              readingDirection: readDirection,
+              defaultLayout: .readingFirst,
+              flipZone: readerFlipTapZone
             )
             #if os(iOS)
               Picker(
