@@ -13,7 +13,7 @@ class ReaderViewModel {
   private(set) var segments: [ReaderSegment] = []
   var soloPages: [Int] = []
   private var soloPagesByBookId: [String: Set<Int>] = [:]
-  private var spreadShiftAnchorByBookId: [String: ReaderPageID] = [:]
+  private var spreadShift = ReaderSpreadShift()
   private(set) var rotation: ReaderRotation
   private(set) var bookIdsWithMissingPageDimensions: Set<String> = []
   private var currentPageID: ReaderPageID?
@@ -759,7 +759,7 @@ class ReaderViewModel {
     pageLoadScheduler.resetForBookLoad()
     soloPages.removeAll()
     soloPagesByBookId.removeAll()
-    spreadShiftAnchorByBookId.removeAll()
+    spreadShift = ReaderSpreadShift()
     bookIdsWithMissingPageDimensions.removeAll()
     tableOfContents.removeAll()
     tableOfContentsByBookId.removeAll()
@@ -1496,31 +1496,42 @@ class ReaderViewModel {
     }
   }
 
+  /// Whether the spreads around the current position are shifted by one page.
   var isSpreadShiftEnabled: Bool {
-    guard let bookId = activeBookId else { return false }
-    return spreadShiftAnchorByBookId[bookId] != nil
+    guard isActuallyUsingDualPageMode, let index = currentViewItemIndex else { return false }
+    return spreadShift.appliedAnchor(at: index, in: viewItems, canPair: canPairInSpread) != nil
   }
 
   var canToggleSpreadShift: Bool {
-    if isSpreadShiftEnabled { return true }
-    guard isActuallyUsingDualPageMode, let item = currentViewItem(),
-      case .dual = item
-    else { return false }
-    return true
+    guard isActuallyUsingDualPageMode, let item = currentViewItem() else { return false }
+    if case .dual = item { return true }
+    return isSpreadShiftEnabled
   }
 
+  /// Shifts the current spread forward by one page (10-11 becomes 11-12), or
+  /// undoes the shift by moving it back by one page.
   func toggleSpreadShift() {
-    guard canToggleSpreadShift, let bookId = activeBookId else { return }
-    if spreadShiftAnchorByBookId[bookId] != nil {
-      regenerateViewStatePreservingCurrentPosition {
-        _ = spreadShiftAnchorByBookId.removeValue(forKey: bookId)
-      }
-      return
+    guard isActuallyUsingDualPageMode, let index = currentViewItemIndex else { return }
+    var toggledShift = spreadShift
+    guard
+      let focusedPageID = toggledShift.toggle(at: index, in: viewItems, canPair: canPairInSpread)
+    else { return }
+    regenerateViewState(
+      restoring: ReaderPositionAnchor(item: nil, focusedPageID: focusedPageID)
+    ) {
+      spreadShift = toggledShift
     }
-    guard let item = currentViewItem(), case .dual(let first, _) = item else { return }
-    regenerateViewStatePreservingCurrentPosition {
-      spreadShiftAnchorByBookId[bookId] = first
-    }
+  }
+
+  private var currentViewItemIndex: Int? {
+    currentViewItem().flatMap { viewItemIndex(for: $0) }
+  }
+
+  /// Mirrors the generator: forced dual layout also pairs pages of unknown size.
+  private func canPairInSpread(_ pageID: ReaderPageID) -> Bool {
+    guard let page = readerPage(for: pageID)?.page, !isPageSolo(pageID) else { return false }
+    guard page.width != nil, page.height != nil else { return forceDualPagePairs }
+    return isPageEffectivelyPortrait(pageID)
   }
 
   func toggleSoloPage(_ pageID: ReaderPageID) {
@@ -1565,7 +1576,6 @@ class ReaderViewModel {
     // In single page mode, every page already shows solo.
     let shouldSoloCover = soloCoverPageEnabled && (forceDualPagePairs || isActuallyUsingDualPageMode)
 
-    let shiftIndices = spreadShiftAnchorByBookId.values.compactMap { pageIndex(for: $0) }
     let generatedViewState = ReaderViewItemGenerator.generate(
       segments: segments,
       readerPages: readerPages,
@@ -1575,16 +1585,24 @@ class ReaderViewModel {
       splitWidePages: effectiveSplitWidePages,
       keepsSplitSpreadsWhole: keepsSplitSpreadsWhole,
       pageCurl: pageTransitionStyle == .pageCurl,
-      soloPages: Set(soloPages).union(shiftIndices),
+      soloPages: Set(soloPages),
+      spreadShiftAnchors: spreadShift.anchors,
       rotation: rotation
     )
     viewItems = generatedViewState.items
     viewItemIndexByPage = generatedViewState.indexByPage
+    spreadShift.updateAppliedAnchors(generatedViewState.appliedSpreadShiftAnchors)
     restoreCurrentPosition(anchor: positionAnchor)
   }
 
   private func regenerateViewStatePreservingCurrentPosition(_ mutation: () -> Void) {
-    let positionAnchor = captureCurrentPositionAnchor()
+    regenerateViewState(restoring: captureCurrentPositionAnchor(), after: mutation)
+  }
+
+  private func regenerateViewState(
+    restoring positionAnchor: ReaderPositionAnchor,
+    after mutation: () -> Void
+  ) {
     let pendingNavigationTarget = navigationTarget
     mutation()
     regenerateViewState(preserving: positionAnchor)

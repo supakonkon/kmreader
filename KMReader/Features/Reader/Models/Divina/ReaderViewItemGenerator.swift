@@ -16,9 +16,14 @@ struct ReaderViewItemGenerator {
     keepsSplitSpreadsWhole: Bool,
     pageCurl: Bool,
     soloPages: Set<Int> = [],
+    spreadShiftAnchors: Set<ReaderPageID> = [],
     rotation: ReaderRotation = .none
-  ) -> (items: [ReaderViewItem], indexByPage: [ReaderPageID: Int]) {
-    let items = generateViewItems(
+  ) -> (
+    items: [ReaderViewItem],
+    indexByPage: [ReaderPageID: Int],
+    appliedSpreadShiftAnchors: Set<ReaderPageID>
+  ) {
+    let (items, appliedSpreadShiftAnchors) = generateViewItems(
       segments: segments,
       readerPages: readerPages,
       noCover: noCover,
@@ -28,9 +33,10 @@ struct ReaderViewItemGenerator {
       keepsSplitSpreadsWhole: keepsSplitSpreadsWhole,
       pageCurl: pageCurl,
       soloPages: soloPages,
+      spreadShiftAnchors: spreadShiftAnchors,
       rotation: rotation
     )
-    return (items, generateViewItemIndexMap(items: items))
+    return (items, generateViewItemIndexMap(items: items), appliedSpreadShiftAnchors)
   }
 
   private static func generateViewItems(
@@ -43,9 +49,10 @@ struct ReaderViewItemGenerator {
     keepsSplitSpreadsWhole: Bool,
     pageCurl: Bool,
     soloPages: Set<Int> = [],
+    spreadShiftAnchors: Set<ReaderPageID> = [],
     rotation: ReaderRotation = .none
-  ) -> [ReaderViewItem] {
-    guard !segments.isEmpty, !readerPages.isEmpty else { return [] }
+  ) -> (items: [ReaderViewItem], appliedSpreadShiftAnchors: Set<ReaderPageID>) {
+    guard !segments.isEmpty, !readerPages.isEmpty else { return ([], []) }
 
     enum PageOrientation {
       case portrait
@@ -71,6 +78,29 @@ struct ReaderViewItemGenerator {
     }
 
     var items: [ReaderViewItem] = []
+    var appliedSpreadShiftAnchors: Set<ReaderPageID> = []
+
+    // Appends two pairable pages and returns how many were consumed. A shift
+    // anchor shows its page alone, which offsets every pair after it, but only
+    // where a run of pairs starts: an anchor that a layout change left inside
+    // a run would otherwise break a spread in the middle of the book.
+    func appendPair(startingAt index: Int) -> Int {
+      let first = readerPages[index].id
+      let startsRun: Bool
+      switch items.last {
+      case .dual: startsRun = false
+      case .page(let previous): startsRun = !appliedSpreadShiftAnchors.contains(previous)
+      default: startsRun = true
+      }
+      if startsRun, spreadShiftAnchors.contains(first) {
+        items.append(.page(id: first))
+        appliedSpreadShiftAnchors.insert(first)
+        return 1
+      }
+      items.append(.dual(first: first, second: readerPages[index + 1].id))
+      return 2
+    }
+
     let shouldForceDualPairs = allowDualPairs && forceDualPairs
 
     var segmentStartIndex = 0
@@ -117,9 +147,7 @@ struct ReaderViewItemGenerator {
             items.append(.page(id: readerPages[index].id))
             index += 1
           } else {
-            let nextIndex = index + 1
-            items.append(.dual(first: readerPages[index].id, second: readerPages[nextIndex].id))
-            index += 2
+            index += appendPair(startingAt: index)
           }
           continue
         }
@@ -176,8 +204,7 @@ struct ReaderViewItemGenerator {
             && nextIsPortrait
             && !soloPages.contains(index + 1)
           {
-            items.append(.dual(first: readerPages[index].id, second: readerPages[index + 1].id))
-            index += 2
+            index += appendPair(startingAt: index)
           } else {
             items.append(.page(id: readerPages[index].id))
             index += 1
@@ -191,7 +218,7 @@ struct ReaderViewItemGenerator {
       segmentStartIndex = segmentEndExclusive
     }
 
-    return items
+    return (items, appliedSpreadShiftAnchors)
   }
 
   private static func generateViewItemIndexMap(items: [ReaderViewItem]) -> [ReaderPageID: Int] {

@@ -12,7 +12,7 @@ Subsystem conventions and invariants for KMReader. `AGENTS.md` holds repo-wide r
 ### Reader Settings vs Session
 
 - `ReaderSettingsSheet` is for persisted preferences only. Session-only options (e.g. page rotation) belong in the reader controls menu / platform command menu. Rotation is session-only, paged DIVINA modes only, never Webtoon.
-- For the personal iPad build, the designated 180° flip tap zone is a persisted preference; the viewport flip itself is session-only, in landscape paged DIVINA on iPad. A one-page spread shift is a session-only, per-book anchor projected into the generator’s solo-page indices without persisting a solo-page override or changing page IDs.
+- For the personal iPad build, the designated 180° flip tap zone is a persisted preference; the viewport flip itself is session-only, in landscape paged DIVINA on iPad. A one-page spread shift (`ReaderSpreadShift`) is session-only and belongs to a run of consecutive pairs: `ReaderViewItemGenerator` shows the run’s first page alone, and the toggle commits the spread one page forward (one back when undone). It never persists a solo-page override or changes page IDs.
 
 ### Position & Navigation
 
