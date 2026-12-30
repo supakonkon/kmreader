@@ -8,7 +8,6 @@ import SwiftUI
 #if os(iOS) || os(tvOS)
   /// Reader overlay that handles presentation with fullScreenCover
   struct ReaderOverlay: View {
-    let namespace: Namespace.ID
     let readerPresentation: ReaderPresentationManager
 
     private var isReaderPresented: Binding<Bool> {
@@ -23,10 +22,7 @@ import SwiftUI
         .frame(width: 0, height: 0)
         .fullScreenCover(isPresented: isReaderPresented) {
           ReaderContentView(readerPresentation: readerPresentation)
-            .navigationTransitionZoomIfAvailable(
-              sourceID: readerPresentation.sourceBookId,
-              in: namespace
-            )
+            .interactiveDismissDisabled()
         }
     }
   }

@@ -294,7 +294,7 @@ struct ContentView: View {
     #if os(iOS) || os(tvOS)
       .environment(\.zoomNamespace, zoomNamespace)
       .overlay {
-        ReaderOverlay(namespace: zoomNamespace, readerPresentation: readerPresentation)
+        ReaderOverlay(readerPresentation: readerPresentation)
       }
     #endif
     #if os(iOS) || os(tvOS)

@@ -149,6 +149,7 @@ Subsystem conventions and invariants for KMReader. `AGENTS.md` holds repo-wide r
 
 ### Tap Zones, Chrome & Boundary Feedback
 
+- On iOS and tvOS, the reader `fullScreenCover` disables interactive swipe/zoom dismissal; closing the reader requires an explicit close action (controls overlay Close button, end-page Close button, or keyboard shortcut).
 - The Default tap zone preset is `DefaultTapZoneLayout.readingFirst` in DIVINA and `.columns` in EPUB; both store the same `TapZoneMode` raw value. The 180° flip zone takes precedence over every preset and falls back to the preset’s own action wherever flipping is unavailable.
 - DIVINA book navigation opens `DivinaBookNavigationSheetView` from the reader controls menu and the macOS Reader command menu. The text-only list contains the complete series or Read List in the same reading order as adjacent-book navigation, highlights and scrolls to the current book, and dismisses without reloading when that current row is selected. Other rows reuse `openAdjacentBook(bookId:)`; the N keyboard shortcut remains a direct next-book action. The sheet participates in the same keyboard, volume-button, and tvOS remote modal-input gating as the other reader sheets.
 - Single-tap zone actions globally wait out the double-tap zoom window via a static `singleTap.require(toFail: doubleTap)` in every engine; with zoom disabled the recognizer auto-fails, so taps stay immediate. Do not make arbitration zone-dependent — page-turn zones must still honor double-tap zoom, which works anywhere on the page.

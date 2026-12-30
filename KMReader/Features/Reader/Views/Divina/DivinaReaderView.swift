@@ -1078,9 +1078,6 @@ struct DivinaReaderView: View {
         readerPresentation.updateReaderCommandState(newState)
       }
     #endif
-    #if os(iOS)
-      .readerDismissGesture(readingDirection: readingDirection)
-    #endif
   }
 
   private func readerSurface(

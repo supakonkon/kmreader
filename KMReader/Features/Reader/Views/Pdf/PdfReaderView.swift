@@ -257,9 +257,6 @@
           readerPresentation.updateReaderCommandState(newState)
         }
       #endif
-      #if os(iOS)
-        .readerDismissGesture(readingDirection: readingDirection)
-      #endif
     }
 
     private var shouldShowControls: Bool {

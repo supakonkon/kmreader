@@ -366,9 +366,6 @@
         .onChange(of: scenePhase) { oldPhase, newPhase in
           handleScenePhaseChange(from: oldPhase, to: newPhase)
         }
-        #if os(iOS)
-          .readerDismissGesture(readingDirection: dismissGestureReadingDirection)
-        #endif
         .background(
           KeyboardEventHandler(
             isEnabled: isKeyboardCaptureEnabled,
